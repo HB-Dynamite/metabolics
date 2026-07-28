@@ -1,0 +1,14 @@
+# Python cache
+__pycache__/
+
+# data 
+data/ 
+
+# Ignore the output files
+output/
+
+# ignore the figures
+fig/
+
+# ignore old scripts
+old/ 
