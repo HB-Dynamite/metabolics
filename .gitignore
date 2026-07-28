@@ -11,4 +11,7 @@ output/
 fig/
 
 # ignore old scripts
-old/ 
+old/
+
+# ignore vs code files
+.vscode/
