@@ -1,0 +1,123 @@
+# %% import libaries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# for preprocessing
+from sklearn.preprocessing import StandardScaler, FunctionTransformer
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn import set_config
+
+# for PCA
+from sklearn.decomposition import PCA
+
+# import custom data import
+from data_import import load_metabolomics
+
+# load the data
+df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
+    "data/data.xlsx",
+    missing_threshold=0.5,
+    censoring=False,
+)
+
+# %% create  and apply prepocessing pipeline for vulcano plot to metabolites
+
+set_config(transform_output="pandas")
+
+# pipeline (scaling is needed for PCA)
+feature_pipeline = Pipeline(
+    [
+        ("impute", SimpleImputer(strategy="median")),
+        ("log2", FunctionTransformer(lambda x: np.log2(x + 1))),
+        ("scale", StandardScaler()),
+    ]
+)
+
+# apply pipeline to features cols
+df[feature_cols] = feature_pipeline.fit_transform(df[feature_cols])
+
+df_ba_hc = df[df["Sample Type"].isin(["BA-B", "CO-B"])]
+
+# %% create PCA
+pca = PCA(n_components=2)
+
+pcs = pca.fit_transform(df_ba_hc[feature_cols])
+exp_var = pca.explained_variance_ratio_
+
+df_pca = pd.concat(
+    [
+        df[meta_cols],
+        pcs,
+    ],
+    axis=1,
+)
+df_pca
+# %%
+color_map = {
+    "BA-B": "#d62728",  # red
+    "CO-B": "#1f77b4",  # blue
+    "BA-OP": "#d826cc",  # purple
+}
+
+fig, axes = plt.subplots(
+    figsize=(8.5, 16),
+    nrows=2,
+    ncols=1,
+    constrained_layout=True,
+)
+ax = axes[0]
+for g in ["BA-B", "CO-B"]:
+    mask = df_pca["Sample Type"] == g
+    ax.scatter(
+        df_pca.loc[mask, "pca0"],
+        df_pca.loc[mask, "pca1"],
+        c=color_map[g],
+        marker="x",
+        s=60,
+        label=g,
+    )
+
+ax.legend()
+ax.set_title(f"PCA: {"BA at Birth"} vs {"Healthy Control at Birth"}")
+ax.set_xlabel(f"PC1 ({exp_var[0]:.2f} variance explained)")
+ax.set_ylabel(f"PC2 ({exp_var[1]:.2f} variance explained)")
+
+df_ba_ba_op = df[df["Sample Type"].isin(["BA-B", "BA-OP"])]
+
+pca = PCA(n_components=2)
+pcs = pca.fit_transform(df_ba_ba_op[feature_cols])
+exp_var = pca.explained_variance_ratio_
+
+df_pca = pd.concat(
+    [
+        df[meta_cols],
+        pcs,
+    ],
+    axis=1,
+)
+ax = axes[1]
+
+for g in ["BA-B", "BA-OP"]:
+    mask = df_pca["Sample Type"] == g
+    ax.scatter(
+        df_pca.loc[mask, "pca0"],
+        df_pca.loc[mask, "pca1"],
+        c=color_map[g],
+        marker="x",
+        s=60,
+        label=g,
+    )
+
+ax.legend()
+ax.set_title(f"PCA: {"BA at Birth"} vs {"BA at Surgery"}")
+ax.set_xlabel(f"PC1 ({exp_var[0]:.2f} variance explained)")
+ax.set_ylabel(f"PC2 ({exp_var[1]:.2f} variance explained)")
+
+
+plt.savefig("fig/pca.svg")
+plt.savefig("fig/pca.png")
+plt.show()
+# %%
