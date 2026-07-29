@@ -2,16 +2,22 @@
 __pycache__/
 
 # data 
-data/ 
+data/*
 
 # Ignore the output files
-output/
+output/*
 
 # ignore the figures
-fig/
+fig/*
 
 # ignore old scripts
 old/
 
 # ignore vs code files
 .vscode/
+
+#keep the directory structure for data and output folders
+!data/.gitkeep
+!output/.gitkeep
+!fig/.gitkeep
+
