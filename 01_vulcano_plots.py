@@ -28,6 +28,8 @@ df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
 )
 
 
+
+
 # %% create  and apply prepocessing pipeline for vulcano plot to metabolites
 
 set_config(transform_output="pandas")
@@ -51,9 +53,31 @@ BA_B = df[df["Sample Type"] == "BA-B"][feature_cols]
 CO_B = df[df["Sample Type"] == "CO-B"][feature_cols]
 BA_OP = df[df["Sample Type"] == "BA-OP"][feature_cols]
 
+# remove samples that have pairs in the BA_OP group from the BA_B group
+BA_B_reduced = BA_B.drop(
+    index=[
+        "034_BA-Geburt",
+        "041_BA-Geburt",
+        "047_BA-Geburt",
+        "052_BA-Geburt",
+        "053_BA-Geburt",
+        "120_BA-Geburt",
+        "123_BA-Geburt",
+        "129_BA-Geburt",
+        "130_BA-Geburt",
+        "048_BA-Geburt",
+        "107_BA-Geburt",
+    ],
+    axis=0,
+)
+
+
+print(f"BA-B: {BA_B.shape}, CO-B: {CO_B.shape}, BA-OP: {BA_OP.shape}, BA-B reduced: {BA_B_reduced.shape}")
+
 np_BA_B = BA_B.to_numpy()
 np_CO_B = CO_B.to_numpy()
 np_BA_OP = BA_OP.to_numpy()
+np_BA_B_reduced = BA_B_reduced.to_numpy()
 
 metabolites = feature_cols
 # %% vulcano BA-Bvs  HC-B
@@ -133,14 +157,14 @@ ax.set_ylabel("-log10(adjusted-p-value)")
 ax.set_title(f"Volcano: {"BA at Birth"} vs {"Healthy Control at Birth"}")
 ax.legend()
 
-# vulcano for BA-B vs BA-OP
+# vulcano for BA-B-reduced vs BA-OP
 
 # calc p and adjusted p values for BA_B vs. HC_B
-log2fc = np_BA_OP.mean(axis=0) - np_BA_B.mean(axis=0)
+log2fc = np_BA_OP.mean(axis=0) - np_BA_B_reduced.mean(axis=0)
 
 pvals = []
 for i in range(len(feature_cols)):
-    a = np_BA_B[:, i]
+    a = np_BA_B_reduced[:, i]
     b = np_BA_OP[:, i]
     stat, p = ttest_ind(a, b, equal_var=False, nan_policy="omit")
     if np.isnan(p):
