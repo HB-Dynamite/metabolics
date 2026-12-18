@@ -20,7 +20,7 @@ from data_import import load_metabolomics
 df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
     "data/data.xlsx",
     missing_threshold=0.5,
-    censoring=False,
+    censoring=True,
 )
 
 # %% create  and apply prepocessing pipeline for vulcano plot to metabolites
