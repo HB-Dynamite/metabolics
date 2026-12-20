@@ -20,11 +20,12 @@ from data_import import load_metabolomics
 # load the data
 df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
     "data/data.xlsx",
-    missing_threshold=0.5,
-    censoring=False,
+    threshold=0.5,
+    censoring=True,
 )
 
-# %% ------------------ PREPROCESSING PIPELINE ------------------
+# %% 
+# ------------------ PREPROCESSING PIPELINE ------------------
 set_config(transform_output="pandas")
 
 feature_pipeline = Pipeline(
@@ -38,55 +39,77 @@ feature_pipeline = Pipeline(
 df[feature_cols] = feature_pipeline.fit_transform(df[feature_cols])
 
 
+#%% 
+# ------------------ STATISTICAL TESTS ------------------
+
+# create function to claculate eta squared for Kruskal-Wallis test
+def eta_squared_kruskal(*groups):
+    H, _ = stats.kruskal(*groups)
+    N = sum(len(group) for group in groups)
+    return (H - len(groups) + 1) / (N - len(groups))
+
+# cerate random number generator for reproducibility
+rng = np.random.default_rng(42)
+
+
 # create correlation of metabolites and BA types
-results_kw = []
+results_dicts = []
 
 for metabolite in feature_cols:
     groups = [df[df["BA_type"] == s][metabolite].dropna() for s in ["S", "N", "Z"]]
 
     H, p_kw = stats.kruskal(*groups)
-    results_kw.append([metabolite, p_kw])
+    # results_kw.append([metabolite, p_kw])
 
-results_kw = pd.DataFrame(
-    results_kw,
-    columns=[
-        "Metabolite",
-        "p_kw",
-    ],
-).set_index("Metabolite")
+    # claculate number of observations (can be different for each metabolite due to missing values)
+    N = sum([len(group) for group in groups])
+    
+    # calculate eta squared for Kruskal-Wallis test
+    Eta_squared = (H - len(groups) + 1) / (N - len(groups))
 
-# create pairwise tests
-pairs = [("S", "N"), ("S", "Z"), ("N", "Z")]
+    #calcute bootstrap confidence intervals for eta squared
+    bootstrap_eta_squared_lists = stats.bootstrap(
+        data = tuple(groups),
+        statistic=eta_squared_kruskal,
+        n_resamples=1000,
+        method="percentile",
+        paired=False,
+        vectorized=False,
+        rng=rng
+    )
+    # get the confidence intervals
+    ci_lower, ci_upper = bootstrap_eta_squared_lists.confidence_interval
 
-pairwise_results = []
+    #store the results in a dictionary
+    result_dict = {
+        "Metabolite": metabolite,
+        "p": p_kw,
+        "Eta_squared": Eta_squared,
+        "Eta_squared_ci_lower": ci_lower,
+        "Eta_squared_ci_upper": ci_upper
+    }
+    results_dicts.append(result_dict)
 
-for metabolite in feature_cols:
-    for a, b in pairs:
-        g1 = df[df["BA_type"] == a][metabolite].dropna()
-        g2 = df[df["BA_type"] == b][metabolite].dropna()
+#create dataframe from the results dictionaries
+results_df = pd.DataFrame(results_dicts).set_index("Metabolite")
 
-        U, p_mwu = stats.mannwhitneyu(g1, g2, alternative="two-sided")
-        pairwise_results.append([metabolite, f"{a}vs{b}", p_mwu])
+# account for multiple testing using FDR correction
+results_df["q"] = multipletests(results_df["p"], method="fdr_bh")[1]
 
-pairwise_df = pd.DataFrame(
-    pairwise_results,
-    columns=["Metabolite", "Comparison", "p_raw"],
-).set_index("Metabolite")
+# reorder columns
+results_df = results_df[["p", "q", "Eta_squared", "Eta_squared_ci_lower", "Eta_squared_ci_upper"]]
 
-# use p adjustmens
-pairwise_df["q_value"] = multipletests(pairwise_df["p_raw"], method="fdr_bh")[1]
-results_kw["q_value"] = multipletests(results_kw["p_kw"], method="fdr_bh")[1]
 
-# selct top 10
-top10_sub = results_kw.sort_values("p_kw").head(10)
-print(top10_sub)
+top_10_sub = results_df.sort_values("p").head(10)
 
-print(results_kw)
+top_10_sub = results_df.sort_values("p").head(10)
+#%%
+#------------------ PLOTTING BA TYPE PANEL  ------------------
 
 palette = {"S": "green", "N": "orange", "Z": "blue"}
 fig, axs = plt.subplots(nrows=2, ncols=5, figsize=(20, 10))
 axs = axs.flatten()
-for ax, m in zip(axs, top10_sub.index):
+for ax, m in zip(axs, top_10_sub.index):
     sns.boxplot(
         data=df,
         x="BA_type",
@@ -104,7 +127,7 @@ for ax, m in zip(axs, top10_sub.index):
         alpha=0.8,
         ax=ax,
     )
-    ax.set_title(f"{m} (q = {results_kw.loc[m,"q_value"]:.3f})")
+    ax.set_title(f"{m} (q = {results_df.loc[m,'q']:.3f})")
     ax.set_xlabel(" Form of BA")
     ax.set_ylabel(f"{m}")
 plt.tight_layout()
@@ -130,6 +153,9 @@ results_outcome = pd.DataFrame(
 
 # FDR correction
 results_outcome["q_value"] = multipletests(results_outcome["p_raw"], method="fdr_bh")[1]
+
+# reorder columns
+results_outcome = results_outcome[["p, "q_value"]]
 
 # Select top 10 by raw p-value
 top10_out = results_outcome.sort_values("p_raw").head(10)
