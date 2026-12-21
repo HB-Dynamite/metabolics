@@ -84,9 +84,9 @@ for metabolite in feature_cols:
     result_dict = {
         "Metabolite": metabolite,
         "p": p_kw,
-        "Eta_squared": Eta_squared,
-        "Eta_squared_ci_lower": ci_lower,
-        "Eta_squared_ci_upper": ci_upper
+        "Eta_squared": max(0, Eta_squared),
+        "Eta_squared_ci_lower": max(0, ci_lower),
+        "Eta_squared_ci_upper": max(0, ci_upper)
     }
     results_dicts.append(result_dict)
 
