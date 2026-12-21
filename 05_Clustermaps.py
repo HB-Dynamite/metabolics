@@ -15,7 +15,7 @@ from data_import import load_metabolomics
 
 # load the data
 df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
-    "data.xlsx",
+    "data/data.xlsx",
     threshold=0.5,
     censoring=True,
 )
@@ -71,6 +71,8 @@ clustermap = sns.clustermap(
     yticklabels=False,
     figsize=(14, 10),
     center=0,
+    vmin=-4,
+    vmax=4,
 )
 fig = clustermap.figure
 
@@ -98,6 +100,8 @@ clustermap = sns.clustermap(
     yticklabels=False,
     figsize=(14, 10),
     center=0,
+    vmin=-4,
+    vmax=4,
 )
 
 fig = clustermap.figure
