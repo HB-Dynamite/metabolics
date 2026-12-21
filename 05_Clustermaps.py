@@ -31,9 +31,6 @@ feature_pipeline = Pipeline(
     ]
 )
 
-df[feature_cols] = feature_pipeline.fit_transform(df[feature_cols])
-
-
 # %% ------------------ SUBSET FOR HEATMAPS ------------------
 groups = ["CO-B", "BA-B", "BA-OP"]  # HC, BA birth, BA operation
 df_heat = df[df["Sample Type"].isin(groups)]
@@ -50,9 +47,27 @@ df_heat = df_heat.sort_values("Sample Type")
 df_BA_vs_CO = df[df["Sample Type"].isin(["BA-B", "CO-B"])]
 df_B_vs_OP = df[df["Sample Type"].isin(["BA-B", "BA-OP"])]
 
+# Match the independent PCA comparison by excluding paired birth samples only.
+df_B_vs_OP = df_B_vs_OP.drop(
+    index=[
+        "034_BA-Geburt",
+        "041_BA-Geburt",
+        "047_BA-Geburt",
+        "052_BA-Geburt",
+        "053_BA-Geburt",
+        "120_BA-Geburt",
+        "123_BA-Geburt",
+        "129_BA-Geburt",
+        "130_BA-Geburt",
+        "048_BA-Geburt",
+        "107_BA-Geburt",
+    ]
+)
+
 X = df[feature_cols]
-X_BA_vs_CO = df_BA_vs_CO[feature_cols]
-X_B_vs_OP = df_B_vs_OP[feature_cols]
+# Fit imputation and scaling separately on each comparison cohort.
+X_BA_vs_CO = feature_pipeline.fit_transform(df_BA_vs_CO[feature_cols])
+X_B_vs_OP = feature_pipeline.fit_transform(df_B_vs_OP[feature_cols])
 
 
 # %% ------------------ SAMPLE TYPE COLORS ------------------
