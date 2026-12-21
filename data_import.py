@@ -139,6 +139,7 @@ def load_metabolomics(
             if met in limit_df.index:
                 lod = limit_df.loc[met, "LOD"]
                 if pd.notna(lod):
+                    # Replace values below LOD with None 
                     df.loc[df[met] < lod, met] = lod / 2
 
     # load outcomes
