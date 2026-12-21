@@ -77,7 +77,7 @@ set_config(transform_output="pandas")
 # pipeline (scaling is needed for PCA)
 feature_pipeline = Pipeline(
     [
-        ("impute", SimpleImputer(strategy="median")),
+        # ("impute", SimpleImputer(strategy="median")),
         ("log2", FunctionTransformer(lambda x: np.log2(x))),
         # ("scale", StandardScaler()),
     ]
@@ -107,7 +107,7 @@ df_op_og = df_og.loc[op_ids]
 df_birth = df.loc[birth_ids]
 df_op = df.loc[op_ids]
 
-log2fc = df_op[feature_cols].mean() - df_birth[feature_cols].mean()
+log2fc = pd.Series(np.nanmean(df_op[feature_cols].to_numpy() - df_birth[feature_cols].to_numpy(), axis=0), index=feature_cols)
 log2fc
 # %%
 from scipy.stats import ttest_rel
@@ -115,7 +115,10 @@ from statsmodels.stats.multitest import multipletests
 
 p_vals_dict = {}
 for feature in feature_cols:
-    stat, p_val = ttest_rel(df_birth[feature], df_op[feature])
+    stat, p_val = ttest_rel(df_birth[feature], 
+                            df_op[feature], 
+                            nan_policy="omit"
+                            )
 
     p_vals_dict[feature] = p_val
 

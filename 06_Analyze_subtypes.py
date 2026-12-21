@@ -26,17 +26,17 @@ df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
 
 # %% 
 # ------------------ PREPROCESSING PIPELINE ------------------
-set_config(transform_output="pandas")
+# set_config(transform_output="pandas")
 
-feature_pipeline = Pipeline(
-    [
-        ("impute", SimpleImputer(strategy="median")),
-        # ("log2", FunctionTransformer(lambda x: np.log2(x + 1))),
-        # ("scale", StandardScaler()),  # z-score normalisation
-    ]
-)
+# feature_pipeline = Pipeline(
+#     [
+#         ("impute", SimpleImputer(strategy="median")),
+#         # ("log2", FunctionTransformer(lambda x: np.log2(x + 1))),
+#         # ("scale", StandardScaler()),  # z-score normalisation
+#     ]
+# )
 
-df[feature_cols] = feature_pipeline.fit_transform(df[feature_cols])
+# df[feature_cols] = feature_pipeline.fit_transform(df[feature_cols])
 
 
 #%% 
@@ -153,9 +153,6 @@ results_outcome = pd.DataFrame(
 
 # FDR correction
 results_outcome["q_value"] = multipletests(results_outcome["p_raw"], method="fdr_bh")[1]
-
-# reorder columns
-results_outcome = results_outcome[["p, "q_value"]]
 
 # Select top 10 by raw p-value
 top10_out = results_outcome.sort_values("p_raw").head(10)

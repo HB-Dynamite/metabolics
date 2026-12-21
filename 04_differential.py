@@ -34,7 +34,7 @@ set_config(transform_output="pandas")
 # pipeline (scaling is not god fpr log2FC)
 feature_pipeline = Pipeline(
     [
-        ("impute", SimpleImputer(strategy="median")),
+        # ("impute", SimpleImputer(strategy="median")),
         ("log2", FunctionTransformer(lambda x: np.log2(x))),
         # ("scale", StandardScaler()),
     ]
@@ -79,7 +79,7 @@ metabolites = feature_cols
 # %% vulcano BA-Bvs  HC-B
 
 # calc p and adjusted p values for BA_B vs. HC_B
-log2fc = np_BA_B.mean(axis=0) - np_CO_B.mean(axis=0)
+log2fc = np.nanmean(np_BA_B, axis=0) - np.nanmean(np_CO_B, axis=0)
 
 pvals = []
 for i in range(len(feature_cols)):
@@ -117,7 +117,7 @@ analyize_df_BA_vs_CO
 
 # %%
 # calc p and adjusted p values for BA_B vs. HC_B
-log2fc = np_BA_OP.mean(axis=0) - np_BA_B_reduced.mean(axis=0)
+log2fc = np.nanmean(np_BA_OP, axis=0) - np.nanmean(np_BA_B_reduced, axis=0)
 
 pvals = []
 for i in range(len(feature_cols)):
