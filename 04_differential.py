@@ -35,7 +35,7 @@ set_config(transform_output="pandas")
 feature_pipeline = Pipeline(
     [
         ("impute", SimpleImputer(strategy="median")),
-        ("log2", FunctionTransformer(lambda x: np.log2(x + 1))),
+        ("log2", FunctionTransformer(lambda x: np.log2(x))),
         # ("scale", StandardScaler()),
     ]
 )

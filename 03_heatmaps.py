@@ -18,13 +18,16 @@ from data_import import load_metabolomics
 # load the data
 df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
     "data/data.xlsx",
-    missing_threshold=0.5,
+    threshold=0.5,
     censoring=True,
 )
 # %% ------------------ PREPROCESSING PIPELINE ------------------
 
 set_config(transform_output="pandas")
+
 # add a few parameters
+
+# we will clip the z-scores to avoid extreme values in the heatmap
 upper_z_clip = 4
 lower_z_clip = -4
 
@@ -32,7 +35,7 @@ lower_z_clip = -4
 feature_pipeline = Pipeline(
     [
         ("impute", SimpleImputer(strategy="median")),
-        ("log2", FunctionTransformer(lambda x: np.log2(x + 1))),
+        ("log2", FunctionTransformer(lambda x: np.log2(x))),
         ("scale", StandardScaler()),  # z-score normalisation
         ("clip", FunctionTransformer(lambda x: x.clip(lower_z_clip, upper_z_clip))),
     ]
