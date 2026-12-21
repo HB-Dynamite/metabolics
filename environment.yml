@@ -12,14 +12,14 @@ dependencies:
   - seaborn
   - scikit-learn
   - scipy
+  - statsmodels
   # Excel support
   - openpyxl
   # Jupyter + interactive tools
   - ipython
   - jupyter
   - jupyterlab
-  # Optional 
+  # Feature selection for the screening model
   - pip
   - pip:
     - feature_engine
-      
