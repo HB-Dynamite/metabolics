@@ -19,7 +19,7 @@ from data_import import load_metabolomics
 # load the data
 df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
     "data/data.xlsx",
-    missing_threshold=0.5,
+    threshold=0.5,
     censoring=True,
 )
 
@@ -151,7 +151,7 @@ print(df_adjusted_p_vals)
 # %%
 volcano_hits = df_adjusted_p_vals[
     (df_adjusted_p_vals["adjusted_p_val"] < 0.01)
-    & (abs(df_adjusted_p_vals["log2FC"]) > 1)
+    & (abs(df_adjusted_p_vals["log2FC"]) > 0.58)
 ]
 
 print(volcano_hits)

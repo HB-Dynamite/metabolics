@@ -23,7 +23,7 @@ p_adjust_method = "fdr_bh"
 # load the data
 df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
     "data/data.xlsx",
-    missing_threshold=0.5,
+    threshold=0.5,
     censoring=True,
 )
 
