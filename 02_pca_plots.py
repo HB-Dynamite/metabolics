@@ -37,10 +37,13 @@ feature_pipeline = Pipeline(
 )
 
 # apply pipeline to features cols
-df[feature_cols] = feature_pipeline.fit_transform(df[feature_cols])
+#df[feature_cols] = feature_pipeline.fit_transform(df[feature_cols])
 
 # create a dataframe with only BA-B and CO-B samples for PCA
 df_ba_hc = df[df["Sample Type"].isin(["BA-B", "CO-B"])]
+
+# fit the pipeline to the BA-B and CO-B samples and transform the data
+df_ba_hc[feature_cols] = feature_pipeline.fit_transform(df_ba_hc[feature_cols])
 
 # %% create PCA
 pca = PCA(n_components=2)
@@ -89,6 +92,7 @@ ax.set_ylabel(f"PC2 ({exp_var[1]:.2f} variance explained)")
 # create a dataframe with only BA-B and BA-OP samples for PCA
 df_ba_ba_op = df[df["Sample Type"].isin(["BA-B", "BA-OP"])]
 
+
 # exclude samples that have pairs in the BA_OP group from the BA_B group
 df_ba_ba_op = df_ba_ba_op.drop(
     index=[
@@ -105,6 +109,9 @@ df_ba_ba_op = df_ba_ba_op.drop(
             "107_BA-Geburt",
         ],
     axis=0)
+
+# fit the pipeline to the BA-B and BA-OP samples and transform the data
+df_ba_ba_op[feature_cols] = feature_pipeline.fit_transform(df_ba_ba_op[feature_cols])
 
 pca = PCA(n_components=2)
 pcs = pca.fit_transform(df_ba_ba_op[feature_cols])
