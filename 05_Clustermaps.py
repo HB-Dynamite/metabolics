@@ -13,6 +13,16 @@ from sklearn import set_config
 # import custom data import
 from data_import import load_metabolomics
 
+# %% Plot settings
+plt.rcParams.update({
+    "font.size": 14,        # General font size
+    "axes.titlesize": 18,   # Plot titles
+    "axes.labelsize": 16,   # Axis labels
+    "xtick.labelsize": 14,  # X-axis numbers
+    "ytick.labelsize": 14,  # Y-axis numbers
+    "legend.fontsize": 13,  # Legend
+})
+
 # load the data
 df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
     "data/data.xlsx",
