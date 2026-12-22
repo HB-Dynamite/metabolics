@@ -16,6 +16,11 @@ from sklearn.decomposition import PCA
 # import custom data import
 from data_import import load_metabolomics
 
+# import stats tests
+from scipy.stats import ttest_rel
+from statsmodels.stats.multitest import multipletests
+
+# Plot settings
 plt.rcParams.update({
     "font.size": 14,        # General font size
     "axes.titlesize": 18,   # Plot titles
@@ -117,15 +122,21 @@ df_birth = df.loc[birth_ids]
 df_op = df.loc[op_ids]
 
 # Rows follow paired_samples, since birth and KPE have different sample IDs.
+# calculate the difference between KPE and birth for each metabolite for each pair
 paired_diff = df_op[feature_cols].to_numpy() - df_birth[feature_cols].to_numpy()
+
+# calculate log2 fold change for each metabolite for each pair (KPE relative to birth)
+# then mean across all pairs for each metabolite
 log2fc = pd.Series(np.nanmean(paired_diff, axis=0), index=feature_cols)
+
+# calculate the number of pairs for each metabolite (non-NaN values)
 n_pairs = pd.Series(np.sum(~np.isnan(paired_diff), axis=0), index=feature_cols)
 # %%
-from scipy.stats import ttest_rel
-from statsmodels.stats.multitest import multipletests
+
 
 p_vals_dict = {}
 for feature in feature_cols:
+    # use paired t-test to calculate p-value for each metabolite between birth and KPE
     stat, p_val = ttest_rel(df_birth[feature], 
                             df_op[feature], 
                             nan_policy="omit"
@@ -136,47 +147,91 @@ for feature in feature_cols:
 # FDR correction
 p_adjust_method = "fdr_bh"
 adjusted_p_vals = multipletests(
-    list(p_vals_dict.values()), alpha=0.05, method=p_adjust_method
+    list(p_vals_dict.values()), method=p_adjust_method
 )[1]
 adjusted_p_vals_dict = dict(zip(feature_cols, adjusted_p_vals))
 # %%
 
-sorted_adjusted_p_vals_dict = sorted(
-    adjusted_p_vals_dict.items(), key=lambda item: item[1]
+
+# create a dataframe from the p values, adjusted p-values and log2 fold changes
+volcano_df = pd.DataFrame(
+    {
+        "p_val": pd.Series(p_vals_dict),
+        "a_p_vals": pd.Series(adjusted_p_vals_dict),
+        "log2FC": log2fc,
+        "n_pairs": n_pairs,
+    }
 )
 
 
-# %%
-
-sorted_adjusted_p_vals_dict
-# %%
-
-df_adjusted_p_vals = pd.DataFrame.from_dict(
-    adjusted_p_vals_dict, orient="index", columns=["adjusted_p_val"]
+fig, axes = plt.subplots(
+    figsize=(8.5, 8),
+    nrows=1,
+    ncols=1,
+    constrained_layout=True,
 )
-df_adjusted_p_vals.sort_values("adjusted_p_val", inplace=True)
-print(df_adjusted_p_vals)
 
-df_adjusted_p_vals["log2FC"] = log2fc[df_adjusted_p_vals.index]
-df_adjusted_p_vals["n_pairs"] = n_pairs
+# plt.subplot(2, 1, 2)
+ax = axes
+# scatter plot
+ax.scatter(
+    volcano_df["log2FC"],
+    -np.log10(volcano_df["a_p_vals"]),
+    c="gray",
+    alpha=0.6,
+    s=30,
+    label="not sig.",
+)
 
+# add significant points (q ≤ 0.05 and |log2FC| ≥ 0.58)
+sig_higher = (volcano_df["a_p_vals"] <= 0.05) & (volcano_df["log2FC"] >= 0.58)
+sig_lower = (volcano_df["a_p_vals"] <= 0.05) & (volcano_df["log2FC"] <= -0.58)
+
+ax.scatter(
+    volcano_df.loc[sig_higher, "log2FC"],
+    -np.log10(volcano_df.loc[sig_higher, "a_p_vals"]),
+    c="red",
+    alpha=0.9,
+    s=40,
+    label="Up (sig.)",
+)
+
+ax.scatter(
+    volcano_df.loc[sig_lower, "log2FC"],
+    -np.log10(volcano_df.loc[sig_lower, "a_p_vals"]),
+    c="blue",
+    alpha=0.9,
+    s=40,
+    label="Down (sig.)",
+)
+
+# add threshold lines
+ax.axhline(-np.log10(0.05), linestyle="--", color="black")
+ax.axvline(0.58, linestyle="--", color="black")
+ax.axvline(-0.58, linestyle="--", color="black")
+# add labels
+ax.set_xlim(-3.5, 3.5)
+ax.set_ylim(-0.4, 24)
+ax.set_xlabel("log2 Fold Change")
+ax.set_ylabel("-log10(adjusted-p-value)")
+ax.set_title(f"Volcano: {"BA at Surgery"} vs {"BA at Birth"}")
+ax.legend()
+
+# plt.tight_layout()
+# plt.savefig("fig/vulcano_BA_OP.svg")
+# plt.savefig("fig/vulcano_BA_OP.png")
+plt.savefig("fig/paired_volcano.svg")
+plt.savefig("fig/paired_volcano.png")
+plt.show()
 # %%
-df_adjusted_p_vals.index.name = "Metabolite"
-print(df_adjusted_p_vals)
-# %%
-volcano_hits = df_adjusted_p_vals[
-    (df_adjusted_p_vals["adjusted_p_val"] < 0.01)
-    & (abs(df_adjusted_p_vals["log2FC"]) > 0.58)
-]
 
-print(volcano_hits)
-volcano_hits.to_excel("volcano_hits.xlsx")
-# %%
 
+volcano_hits = volcano_df[(volcano_df["a_p_vals"] <= 0.05) & 
+                          (np.abs(volcano_df["log2FC"]) >= 0.58)]
 relevant_metabolites = volcano_hits.index.tolist()
 
 n = len(relevant_metabolites)
-cols = 4
+cols = 6
 rows = int(np.ceil(n / cols))
 print(n, rows, cols)
 
