@@ -127,68 +127,17 @@ for ax, m in zip(axs, top_10_sub.index):
         alpha=0.8,
         ax=ax,
     )
-    ax.set_title(f"{m} (q = {results_df.loc[m,'q']:.3f})")
+    result = results_df.loc[m]
+    ax.set_title(
+        f"{m} (q = {result['q']:.3f})\n"
+        f"η² = {result['Eta_squared']:.3f}\n"
+        f"95% CI [{result['Eta_squared_ci_lower']:.3f}, "
+        f"{result['Eta_squared_ci_upper']:.3f}]"
+    )
     ax.set_xlabel(" Form of BA")
     ax.set_ylabel(f"{m}")
 plt.tight_layout()
 plt.savefig("fig/boxplot_BA_type.svg")
 plt.savefig("fig/boxplot_BA_type.png")
-plt.show()
-# %%
-
-results_outcome = []
-
-for metabolite in feature_cols:
-    g1 = df[df["Outcome"] == 1][metabolite].dropna()
-    g2 = df[df["Outcome"] == 2][metabolite].dropna()
-
-    # Mann–Whitney U test
-    U, p_mwu = stats.mannwhitneyu(g1, g2, alternative="two-sided")
-    results_outcome.append([metabolite, p_mwu])
-
-results_outcome = pd.DataFrame(
-    results_outcome,
-    columns=["Metabolite", "p_raw"],
-).set_index("Metabolite")
-
-# FDR correction
-results_outcome["q_value"] = multipletests(results_outcome["p_raw"], method="fdr_bh")[1]
-
-# Select top 10 by raw p-value
-top10_out = results_outcome.sort_values("p_raw").head(10)
-print("\nTop 10 outcome metabolites:\n", top10_out)
-
-# %% ------------------ PLOTTING OUTCOME PANEL (2×5) ------------------
-
-palette_outcome = {1: "green", 2: "orange"}
-
-fig, axs = plt.subplots(nrows=2, ncols=5, figsize=(20, 10))
-axs = axs.flatten()
-
-for ax, m in zip(axs, top10_out.index):
-    sns.boxplot(
-        data=df,
-        x="Outcome",
-        y=m,
-        hue="Outcome",
-        palette=palette_outcome,
-        legend=False,
-        ax=ax,
-    )
-    sns.stripplot(
-        data=df,
-        x="Outcome",
-        y=m,
-        color="black",
-        alpha=0.7,
-        ax=ax,
-    )
-    ax.set_title(f"{m} (q = {results_outcome.loc[m, 'q_value']:.3f})")
-    ax.set_xlabel("Clinical outcome")
-    ax.set_ylabel(m)
-
-plt.tight_layout()
-plt.savefig("fig/boxplot_Outcome_type.svg")
-plt.savefig("fig/boxplot_Outcome_type.png")
 plt.show()
 # %%
