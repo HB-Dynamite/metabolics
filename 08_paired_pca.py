@@ -126,7 +126,7 @@ color_map = {
 }
 
 
-plt.figure(figsize=(10, 6))
+plt.figure(figsize=(8,8 ))
 
 for g in ["BA-B", "BA-OP"]:
     mask = df_pca["Sample Type"] == g
