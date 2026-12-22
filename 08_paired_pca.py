@@ -126,11 +126,16 @@ color_map = {
 }
 
 
-plt.figure(figsize=(8,8 ))
+fig, ax = plt.subplots(
+    figsize=(8.5, 8),
+    nrows=1,
+    ncols=1,
+    constrained_layout=True,
+)
 
 for g in ["BA-B", "BA-OP"]:
     mask = df_pca["Sample Type"] == g
-    plt.scatter(
+    ax.scatter(
         df_pca.loc[mask, "pca0"],
         df_pca.loc[mask, "pca1"],
         c=color_map[g],
@@ -164,7 +169,7 @@ for birth_id, op_id in paired_samples:
     #     color="gray",
     # )
 
-    plt.arrow(
+    ax.arrow(
         x_birth,
         y_birth,
         x_op - x_birth,
@@ -176,11 +181,11 @@ for birth_id, op_id in paired_samples:
         alpha=0.5,
     )
 
-plt.legend()
-plt.title(f"Paired Analysis: PCA - {"BA at Birth"} vs {"BA at Surgery"}")
-plt.xlabel(f"PC1 ({exp_var[0]:.2f} variance explained)")
-plt.ylabel(f"PC2 ({exp_var[1]:.2f} variance explained)")
-plt.savefig("fig/pca_paired_BA_OP.svg")
-plt.savefig("fig/pca_paired_BA_OP.png")
+ax.legend()
+ax.set_title("Paired PCA: BA at Birth vs BA at Surgery")
+ax.set_xlabel(f"PC1 ({exp_var[0]:.2f} variance explained)")
+ax.set_ylabel(f"PC2 ({exp_var[1]:.2f} variance explained)")
+fig.savefig("fig/pca_paired_BA_OP.svg")
+fig.savefig("fig/pca_paired_BA_OP.png")
 plt.show()
 # %%
