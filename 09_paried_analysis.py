@@ -16,6 +16,15 @@ from sklearn.decomposition import PCA
 # import custom data import
 from data_import import load_metabolomics
 
+plt.rcParams.update({
+    "font.size": 14,        # General font size
+    "axes.titlesize": 18,   # Plot titles
+    "axes.labelsize": 16,   # Axis labels
+    "xtick.labelsize": 14,  # X-axis numbers
+    "ytick.labelsize": 14,  # Y-axis numbers
+    "legend.fontsize": 13,  # Legend
+})
+
 # load the data
 df, feature_cols, meta_cols, limit_df, class_mapping = load_metabolomics(
     "data/data.xlsx",
@@ -180,7 +189,6 @@ print(df_op_og[relevant_metabolites].isna().sum().sum())
 fig, axes = plt.subplots(rows, cols, figsize=(cols * 5 + 1, rows * 4 + 1))
 axes = axes.flatten()
 
-# %%
 for i, feature in enumerate(relevant_metabolites):
     print(feature)
     ax = axes[i]
@@ -213,9 +221,9 @@ for i, feature in enumerate(relevant_metabolites):
 # plt.tight_layout()
 for i in range(len(relevant_metabolites), len(axes)):
     fig.delaxes(axes[i])
-plt.tight_layout()
-plt.savefig("fig/paired_analysis.png", dpi=300)
-plt.savefig("fig/paired_analysis.svg", dpi=300)
+fig.tight_layout()
+fig.savefig("fig/paired_analysis.png", dpi=300)
+fig.savefig("fig/paired_analysis.svg", dpi=300)
 plt.show()
 
 

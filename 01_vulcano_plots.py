@@ -17,6 +17,17 @@ from statsmodels.stats.multitest import multipletests
 # import custom data import
 from data_import import load_metabolomics
 
+
+# %% Plot settings
+plt.rcParams.update({
+    "font.size": 14,        # General font size
+    "axes.titlesize": 18,   # Plot titles
+    "axes.labelsize": 16,   # Axis labels
+    "xtick.labelsize": 14,  # X-axis numbers
+    "ytick.labelsize": 14,  # Y-axis numbers
+    "legend.fontsize": 13,  # Legend
+})
+
 # set some variables
 p_adjust_method = "fdr_bh"
 
@@ -146,7 +157,7 @@ ax.scatter(
 )
 
 # add threshold lines
-ax.set_xlim(-2, 2)
+ax.set_xlim(-3.5, 3.5)
 ax.set_ylim(-0.4, 24)
 ax.axhline(-np.log10(0.05), linestyle="--", color="black")
 ax.axvline(0.58, linestyle="--", color="black")
@@ -227,7 +238,7 @@ ax.axhline(-np.log10(0.05), linestyle="--", color="black")
 ax.axvline(0.58, linestyle="--", color="black")
 ax.axvline(-0.58, linestyle="--", color="black")
 # add labels
-ax.set_xlim(-2, 2)
+ax.set_xlim(-3.5, 3.5)
 ax.set_ylim(-0.4, 24)
 ax.set_xlabel("log2 Fold Change")
 ax.set_ylabel("-log10(adjusted-p-value)")
