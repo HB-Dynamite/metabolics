@@ -214,7 +214,7 @@ ax.set_xlim(-3.5, 3.5)
 ax.set_ylim(-0.4, 24)
 ax.set_xlabel("log2 Fold Change")
 ax.set_ylabel("-log10(adjusted-p-value)")
-ax.set_title(f"Volcano: {"BA at Surgery"} vs {"BA at Birth"}")
+ax.set_title(f"Paried volcano: {"BA at Surgery"} vs {"BA at Birth"}")
 ax.legend()
 
 # plt.tight_layout()
